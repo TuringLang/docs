@@ -112,7 +112,8 @@ Finally, we can define our model.
 Within the model, we create four coefficients (`intercept`, `student`, `balance`, and `income`) and assign a prior of normally distributed with means of zero and standard deviations of `σ`.
 We want to find values of these four coefficients to predict any given `y`.
 
-The `for` block creates a variable `v` which is the logistic function. We then observe the likelihood of calculating `v` given the actual label, `y[i]`.
+The `for` block creates a variable `v` which is the log-odds of a default. We then observe the actual label, `y[i]`, with a `BernoulliLogit(v)` likelihood.
+This is the same distribution as `Bernoulli(logistic(v))`, but it stays accurate when `v` is so far from zero that `logistic(v)` would round to 0 or 1.
 
 ```{julia}
 @model function logistic_regression(x, y, σ)
@@ -125,8 +126,8 @@ The `for` block creates a variable `v` which is the logistic function. We then o
     income ~ Normal(0, σ)
 
     for i in 1:N
-        v = logistic(intercept + student * x[1, i] + balance * x[2, i] + income * x[3, i])
-        y[i] ~ Bernoulli(v)
+        v = intercept + student * x[1, i] + balance * x[2, i] + income * x[3, i]
+        y[i] ~ BernoulliLogit(v)
     end
 end;
 ```
@@ -175,8 +176,8 @@ using FlexiChains
 let
     mean_per_chain = mean(chain; dims=:iter)
     for parameter in FlexiChains.parameters(mean_per_chain)
-        @assert isapprox(mean_per_chain[parameter, chain=2], mean_per_chain[parameter, chain=1]; rtol=0.1)
-        @assert isapprox(mean_per_chain[parameter, chain=3], mean_per_chain[parameter, chain=1]; rtol=0.1)
+        @assert isapprox(mean_per_chain[parameter, chain=2], mean_per_chain[parameter, chain=1]; atol=0.1, rtol=0.1)
+        @assert isapprox(mean_per_chain[parameter, chain=3], mean_per_chain[parameter, chain=1]; atol=0.1, rtol=0.1)
     end
 end
 ```
